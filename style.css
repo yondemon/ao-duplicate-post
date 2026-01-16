@@ -1,0 +1,182 @@
+/* AO Duplicate Post Modal - v2.0 */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: modalFadeIn 0.2s ease-out;
+}
+
+.modal-content {
+    background: #fff;
+    margin: 20px;
+    width: 100%;
+    max-width: 550px;
+    max-height: 90vh;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    animation: modalSlideIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.modal-header {
+    padding: 20px 24px;
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.modal-close {
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    /* width: 32px; */
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background 0.2s;
+}
+
+.modal-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.form-field {
+    padding: 0.3rem 1rem;
+    background: #f6f7f7;
+}
+
+.form-field label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #23282d;
+}
+
+.form-field textarea {
+    width: 100%;
+    min-height: 160px;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-field textarea:focus {
+    outline: none;
+    border-color: #2271b1;
+    box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.2);
+}
+
+.form-field small {
+    display: block;
+    margin-top: 6px;
+    color: #646970;
+    font-size: 13px;
+    font-style: italic;
+}
+
+.form-actions {
+    padding: 12px 24px 24px;
+    border-top: 1px solid #ddd;
+    text-align: right;
+    background: #f6f7f7;
+}
+
+.form-actions .button {
+    margin-left: 8px;
+    height: 36px;
+    line-height: 34px;
+}
+
+/* Edit screen submitbox */
+.duplicate-section {
+    border-top: 1px solid #ddd;
+    margin: 10px -12px 0;
+    padding: 12px;
+    background: #f9f9f9;
+    border-radius: 0 0 4px 4px;
+}
+
+.duplicate-section .button {
+    background: #00a32a;
+    border-color: #00a32a;
+    color: white;
+    text-decoration: none;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.1);
+}
+
+.duplicate-section .button:hover {
+    background: #00a000;
+    border-color: #00a000;
+}
+
+/* Animaciones */
+@keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -60%) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+/* Responsive */
+@media (max-width: 782px) {
+    .modal-content {
+        margin: 10px;
+        max-height: 95vh;
+    }
+    
+    .modal-body {
+        padding: 16px;
+    }
+    
+    .form-actions {
+        padding: 8px 16px 16px;
+    }
+}
+
+/* WordPress 6.4+ dark mode */
+@media (prefers-color-scheme: dark) {
+    .modal-content {
+      background: #dcdcde;
+      color: #1d2327;
+    }
+       
+    .form-field textarea {
+        /* background: #2c3338; */
+        border-color: #53575e;
+        /* color: #dcdcde; */
+    }
+}
