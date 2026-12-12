@@ -170,6 +170,12 @@ class Ao_Duplicate_Post {
                 }
             }
             
+            /**
+             * Tras copiar metadatos y taxonomías: permite a otros plugins recalcular
+             * lo que dependa de la fecha o de las metas (p.ej. claves únicas).
+             */
+            do_action('ao_duplicate_post_duplicated', $new_id, $source_id);
+
             $duplicates[] = $new_id;
             $previous_date = $post_date;
         }
