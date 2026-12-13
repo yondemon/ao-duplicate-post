@@ -20,6 +20,10 @@ class Ao_Duplicate_Post_REST_Handler {
         $post_id = intval($request['id']);
         $data = $request->get_json_params();
         
+        if (!current_user_can('edit_post', $post_id)) {
+            return new WP_Error('rest_forbidden', 'Sin permisos', ['status' => rest_authorization_required_code()]);
+        }
+
         $core = Ao_Duplicate_Post::get_instance();
         $results = $core->duplicate_posts($post_id, $data);
         
@@ -39,6 +43,6 @@ class Ao_Duplicate_Post_REST_Handler {
     }
     
     public function validate_post_id($id) {
-        return is_numeric($id) && get_post($id) && get_post_type($id) === 'eventos';
+        return is_numeric($id) && get_post($id) && Ao_Duplicate_Post::is_allowed(get_post_type($id));
     }
 }

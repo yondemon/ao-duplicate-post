@@ -53,6 +53,23 @@ Diseñado específicamente para flujos tipo **eventos recurrentes**, donde quier
 
 ***
 
+## Tipos de contenido permitidos
+
+Por defecto solo se pueden duplicar `post` y `page`. Otros plugins registran sus CPT con el filtro `ao_duplicate_post_allowed_post_types`:
+
+```php
+add_filter( 'ao_duplicate_post_allowed_post_types', function ( $types ) {
+    $types[] = 'mi_cpt';
+    return $types;
+} );
+```
+
+La lista se aplica en el enlace del listado, el botón de edición (clásico y **editor de bloques**), el modal, la REST API y WP‑CLI. Hace falta además poder editar el post (`edit_post`).
+
+Quién lo usa hoy: `ao-events` (CPT `ao-events`) y `ao-madridimprovisa-calendar` (`aomi_event`) se registran a sí mismos con este filtro; cada plugin debe registrar sus tipos, este plugin no los conoce.
+
+Si la fecha de un duplicado es futura, WordPress lo guarda como `future` (programado) y pasa a publicado al llegar la fecha; una fecha pasada se publica al momento.
+
 ## Uso en el panel de administración
 
 ### Enlace “Duplicar multifecha”

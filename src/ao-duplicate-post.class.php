@@ -10,6 +10,7 @@ class Ao_Duplicate_Post {
         add_action('page_submitbox_misc_actions', [$this, 'add_edit_actions']);
 
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
+        add_action('enqueue_block_editor_assets', [$this, 'enqueue_block_editor_assets']);
         add_action('wp_ajax_show_ao-duplicate-post_modal', [$this, 'ajax_show_modal']);
         add_action('wp_ajax_process_ao-duplicate-post', [$this, 'ajax_process']);
     }
@@ -26,10 +27,27 @@ class Ao_Duplicate_Post {
     }
 
     /**
-     * Enlace en lista admin (solo eventos)
+     * Tipos de contenido que se pueden duplicar. Otros plugins añaden los suyos:
+     *
+     *   add_filter('ao_duplicate_post_allowed_post_types', function ($types) {
+     *       $types[] = 'mi_cpt';
+     *       return $types;
+     *   });
+     */
+    public static function get_allowed_post_types() {
+        $types = apply_filters('ao_duplicate_post_allowed_post_types', ['post', 'page']);
+        return is_array($types) ? array_values(array_unique($types)) : ['post', 'page'];
+    }
+
+    public static function is_allowed($post_type) {
+        return is_string($post_type) && in_array($post_type, self::get_allowed_post_types(), true);
+    }
+
+    /**
+     * Enlace en lista admin
      */
     public function add_list_actions($actions, $post) {
-        //if ($post->post_type !== 'aomi_event') return $actions;
+        if (!self::is_allowed($post->post_type)) return $actions;
         $actions['ao_duplicate_post'] = sprintf(
             '<a href="%s" class="ao-duplicate-post-link">%s</a>',
             esc_url($this->get_modal_url($post->ID)),
@@ -42,7 +60,7 @@ class Ao_Duplicate_Post {
      * Botón en edit screen (submitbox)
      */
     public function add_edit_actions($post) {
-        //if ($post->post_type !== 'aomi_event') return;
+        if (!self::is_allowed($post->post_type)) return;
         echo '<div class="misc-pub-section ao-duplicate-post-section">';
         echo sprintf(
             '<a href="%s" class="button button-secondary ao-duplicate-post-link">%s</a>',
@@ -56,15 +74,41 @@ class Ao_Duplicate_Post {
      * Assets admin
      */
     public function enqueue_admin_assets($hook) {
-        // global $post_type;
-        if (!in_array($hook, ['edit.php', 'post.php']) /*|| $post_type !== 'aomi_event'*/) return;
+        if (!in_array($hook, ['edit.php', 'post.php'])) return;
+
+        $screen = get_current_screen();
+        if (!$screen || !self::is_allowed($screen->post_type)) return;
         
         wp_enqueue_style('duplicate-modal-css', plugin_dir_url(__DIR__ . '/') . 'style.css', [], '2.0');
         wp_enqueue_script('duplicate-modal-js', plugin_dir_url(__DIR__ . '/') . 'script.js', ['jquery'], '2.0', true);
         wp_localize_script('duplicate-modal-js', 'duplicate_ajax', [
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('duplicate_nonce'),
-            'success' => 'Eventos duplicados correctamente.'
+            'success' => 'Eventos duplicados correctamente.',
+            'modal_nonce' => wp_create_nonce('ao_nonce'),
+        ]);
+    }
+
+    /**
+     * Editor de bloques: el hook post_submitbox_misc_actions solo existe en el clásico,
+     * así que se añade el botón con un plugin de editor (PluginPostStatusInfo).
+     */
+    public function enqueue_block_editor_assets() {
+        $screen = get_current_screen();
+        if (!$screen || !self::is_allowed($screen->post_type)) return;
+
+        $url = plugin_dir_url(__DIR__ . '/');
+        wp_enqueue_script(
+            'ao-duplicate-post-block-editor',
+            $url . 'block-editor.js',
+            ['wp-plugins', 'wp-editor', 'wp-element', 'wp-data'],
+            '2.1',
+            true
+        );
+        wp_localize_script('ao-duplicate-post-block-editor', 'aoDuplicatePost', [
+            'ajax_url' => admin_url('admin-ajax.php'),
+            'nonce'    => wp_create_nonce('ao_nonce'),
+            'label'    => 'Duplicar',
         ]);
     }
     
@@ -75,7 +119,8 @@ class Ao_Duplicate_Post {
         if (!current_user_can('edit_posts')) wp_send_json_error('Sin permisos');
         
         $post_id = intval($_GET['id'] ?? 0);
-        if (!$post_id /*|| get_post_type($post_id) !== 'eventos'*/) wp_send_json_error('Post inválido');
+        if (!$post_id || !self::is_allowed(get_post_type($post_id))) wp_send_json_error('Post inválido');
+        if (!current_user_can('edit_post', $post_id)) wp_send_json_error('Sin permisos');
         
         include plugin_dir_path(__DIR__ . '/') . 'templates/modal.php';
         wp_die();
@@ -92,6 +137,7 @@ class Ao_Duplicate_Post {
         }
         
         $post_id = intval($_POST['post_id']);
+        if (!current_user_can('edit_post', $post_id)) wp_send_json_error('Sin permisos');
         $dates_input = sanitize_textarea_field($_POST['dates']);
         $dates = array_filter(array_map('trim', explode("\n", $dates_input)));
         
@@ -106,7 +152,7 @@ class Ao_Duplicate_Post {
                 'reload' => true
             ]);
         }
-        wp_send_json_error('Error al duplicar');
+        wp_send_json_error(is_wp_error($results) ? $results->get_error_message() : 'Error al duplicar');
     }
     
     /**
@@ -125,8 +171,11 @@ class Ao_Duplicate_Post {
      */
     public function duplicate_posts($source_id, $data) {
         $source_post = get_post($source_id);
-        if (!$source_post /*|| $source_post->post_type !== 'eventos'*/) {
+        if (!$source_post) {
             return new WP_Error('invalid_source', 'Post origen inválido');
+        }
+        if (!self::is_allowed($source_post->post_type)) {
+            return new WP_Error('post_type_not_allowed', sprintf('El tipo "%s" no se puede duplicar', $source_post->post_type));
         }
         
         $dates = $data['post_date'] ?? [$source_post->post_date];
