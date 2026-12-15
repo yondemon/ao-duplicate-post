@@ -6,6 +6,9 @@ class Ao_Duplicate_Post {
         add_action('post_row_actions', [$this, 'add_list_actions'], 10, 2); // 'hierarchical' => false
         add_action('page_row_actions', [$this, 'add_list_actions'], 10, 2); // 'hierarchical' => true
 
+        // Calendario de ao-events: botón por evento (acción propia de ese plugin).
+        add_action('ao_events_calendar_event_actions', [$this, 'add_calendar_actions'], 10, 1);
+
         add_action('post_submitbox_misc_actions', [$this, 'add_edit_actions']);
         add_action('page_submitbox_misc_actions', [$this, 'add_edit_actions']);
 
@@ -57,6 +60,18 @@ class Ao_Duplicate_Post {
     }
     
     /**
+     * Botón en el calendario de ao-events
+     */
+    public function add_calendar_actions($post) {
+        if (!self::is_allowed($post->post_type) || !current_user_can('edit_post', $post->ID)) return;
+        printf(
+            '<a href="%s" class="ao-duplicate-post-link">%s</a>',
+            esc_url($this->get_modal_url($post->ID)),
+            'Duplicar'
+        );
+    }
+
+    /**
      * Botón en edit screen (submitbox)
      */
     public function add_edit_actions($post) {
@@ -74,10 +89,13 @@ class Ao_Duplicate_Post {
      * Assets admin
      */
     public function enqueue_admin_assets($hook) {
-        if (!in_array($hook, ['edit.php', 'post.php'])) return;
+        // 'ao-events_page_ao-events-calendar': calendario de ao-events (Eventos > Calendario).
+        if (!in_array($hook, ['edit.php', 'post.php', 'ao-events_page_ao-events-calendar'], true)) return;
 
         $screen = get_current_screen();
-        if (!$screen || !self::is_allowed($screen->post_type)) return;
+        $post_type = $screen ? $screen->post_type : '';
+        if ('ao-events_page_ao-events-calendar' === $hook) $post_type = 'ao-events';
+        if (!$screen || !self::is_allowed($post_type)) return;
         
         wp_enqueue_style('duplicate-modal-css', plugin_dir_url(__DIR__ . '/') . 'style.css', [], '2.0');
         wp_enqueue_script('duplicate-modal-js', plugin_dir_url(__DIR__ . '/') . 'script.js', ['jquery'], '2.0', true);
